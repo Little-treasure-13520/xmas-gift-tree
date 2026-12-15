@@ -1,0 +1,20 @@
+{
+  "name": "xmas-gift-tree",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "把这一年的回忆，挂在圣诞树上 —— 浪漫 3D 互动圣诞树",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0"
+  },
+  "dependencies": {
+    "gsap": "^3.13.0",
+    "modern-screenshot": "^4.7.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^7.1.3"
+  }
+}

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#030712" />
+  <meta name="description" content="把这一年的回忆，挂在圣诞树上 —— 一份可以亲手拆开的 3D 圣诞礼物。" />
+  <title>把这一年的回忆，挂在圣诞树上</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23030712'/%3E%3Cpath d='M32 8l6 16 17 1-13 11 4 17-14-9-14 9 4-17L9 25l17-1z' fill='%23ffd700'/%3E%3C/svg%3E" />
+</head>
+<body class="state-loading">
+  <div id="app">
+    <canvas id="scene" aria-label="3D 圣诞树场景"></canvas>
+    <canvas id="stardust" aria-hidden="true"></canvas>
+    <div id="vignette" aria-hidden="true"></div>
+
+    <!-- ───────── 加载 ───────── -->
+    <div id="loader">
+      <div class="loader-inner">
+        <div class="loader-star">✦</div>
+        <p id="loaderText">正在点亮这片星光…</p>
+      </div>
+    </div>
+
+    <!-- ───────── 开场 ───────── -->
+    <div id="intro" class="intro-layer">
+      <button id="btnSkipIntro" class="skip-btn" type="button">跳过开场</button>
+      <div class="intro-copy">
+        <p id="introLine" class="intro-line"></p>
+      </div>
+      <div class="intro-hint-wrap">
+        <p id="introHint" class="intro-hint"></p>
+        <span class="intro-hint-line"></span>
+      </div>
+    </div>
+
+    <!-- ───────── 顶部界面 ───────── -->
+    <header id="topbar" class="ui-chrome">
+      <div id="brand">
+        <h1 id="titleMain" class="title-script"></h1>
+        <p id="titleSub" class="title-sub"></p>
+      </div>
+      <nav id="topActions" aria-label="场景控制">
+        <button id="btnMusic" class="glass-btn" type="button" aria-label="音乐开关" title="音乐开关">
+          <svg class="icon-music-on" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 18V5l11-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="17" cy="16" r="3" />
+          </svg>
+          <svg class="icon-music-off" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 18V5l11-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="17" cy="16" r="3" />
+            <path d="M3 3l18 18" class="slash" />
+          </svg>
+        </button>
+        <button id="btnTheme" class="glass-btn" type="button" aria-label="切换主题" title="切换主题">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2.5l2.1 5.6 5.9.4-4.6 3.8 1.5 5.7-4.9-3.2-4.9 3.2 1.5-5.7L3.9 8.5l6-.4z" />
+          </svg>
+        </button>
+        <button id="btnFullscreen" class="glass-btn" type="button" aria-label="全屏" title="全屏">
+          <svg class="icon-expand" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />
+          </svg>
+          <svg class="icon-shrink" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5" />
+          </svg>
+        </button>
+      </nav>
+    </header>
+
+    <!-- 礼物盒 / 照片 的投影标签 -->
+    <div id="giftLabels" aria-hidden="true"></div>
+
+    <!-- ───────── 底部界面 ───────── -->
+    <footer id="bottombar" class="ui-chrome">
+      <button id="btnProgress" class="progress-btn" type="button" aria-label="打开回忆收藏">
+        <span class="progress-star">✦</span>
+        <span id="progressText"></span>
+      </button>
+      <div id="hint" class="hint-text"></div>
+    </footer>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <!-- ───────── 回忆相册查看器 ───────── -->
+    <div id="albumOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="回忆">
+      <div class="album-backdrop" id="albumBackdrop"></div>
+      <div class="album-stage" id="albumStage">
+        <article class="album-card" id="albumCard">
+          <div class="album-photo" id="albumPhoto">
+            <img id="albumImg" alt="回忆照片" draggable="false" />
+          </div>
+          <div class="album-caption">
+            <span id="albumDate" class="album-date"></span>
+            <h2 id="albumTitle" class="album-title"></h2>
+            <p id="albumText" class="album-text"></p>
+            <div class="album-hint" id="albumStarHint"></div>
+          </div>
+        </article>
+        <button class="album-nav prev" id="albumPrev" type="button" aria-label="上一张">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <button class="album-nav next" id="albumNext" type="button" aria-label="下一张">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
+        <div class="album-meta">
+          <span id="albumCounter"></span>
+          <button id="albumAutoplay" class="text-btn" type="button">自动播放</button>
+        </div>
+        <button class="album-close" id="albumClose" type="button">回到圣诞树</button>
+      </div>
+    </div>
+
+    <!-- ───────── 一封写给你的信 ───────── -->
+    <div id="letterOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="一封信">
+      <div class="letter-backdrop"></div>
+      <div class="letter-scene">
+        <div id="envelope" class="envelope">
+          <div class="envelope-back"></div>
+          <div class="envelope-peek"></div>
+          <div class="envelope-front"></div>
+          <div class="envelope-flap"></div>
+          <div class="wax-seal"><span id="sealText"></span></div>
+          <div class="envelope-to" id="envelopeTo"></div>
+          <div class="envelope-hint" id="envelopeHint"></div>
+        </div>
+        <article id="letterPaper" class="letter-paper" aria-hidden="true">
+          <div class="letter-heading" id="letterTitle"></div>
+          <div class="letter-body" id="letterBody"></div>
+          <div class="letter-sign" id="letterSign"></div>
+          <button id="letterClose" class="ghost-btn" type="button">收好这封信</button>
+        </article>
+        <button id="letterDismiss" class="overlay-dismiss" type="button" aria-label="关闭信纸">✕</button>
+      </div>
+    </div>
+
+    <!-- ───────── 许愿星 ───────── -->
+    <div id="wishOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="许愿星">
+      <div class="wish-backdrop"></div>
+      <div class="wish-stage">
+        <canvas id="wishCanvas" aria-hidden="true"></canvas>
+        <div id="wishForm" class="wish-form">
+          <div class="wish-star-icon">✦</div>
+          <p class="wish-kicker" id="wishKicker"></p>
+          <h2 class="wish-question" id="wishQuestion"></h2>
+          <textarea id="wishInput" rows="3" maxlength="120" spellcheck="false"></textarea>
+          <button id="wishSubmit" class="primary-btn" type="button">把愿望告诉星星</button>
+          <button id="wishSkip" class="ghost-btn" type="button">再想想</button>
+        </div>
+        <div id="wishThanks" class="wish-thanks hidden">
+          <div class="wish-star-icon big">✦</div>
+          <h2 id="wishThanksTitle"></h2>
+          <p id="wishThanksSub"></p>
+          <button id="wishClose" class="primary-btn" type="button">抬头看看星星</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ───────── 回忆收藏 / 设置面板 ───────── -->
+    <div id="panelOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="回忆收藏">
+      <div class="panel-backdrop" id="panelBackdrop"></div>
+      <section class="panel">
+        <header class="panel-header">
+          <h2 id="panelTitle"></h2>
+          <button class="icon-close" id="panelClose" type="button" aria-label="关闭">✕</button>
+        </header>
+        <div class="panel-body">
+          <div class="panel-section">
+            <div class="memories-list" id="panelMemories"></div>
+          </div>
+          <div class="panel-section add-memory">
+            <h3 id="addTitle"></h3>
+            <label class="file-picker">
+              <input type="file" id="photoFile" accept="image/*" />
+              <span id="photoFileLabel">选择照片</span>
+            </label>
+            <div class="form-row">
+              <input id="addPhotoDate" type="text" maxlength="20" autocomplete="off" />
+              <input id="addPhotoTitle" type="text" maxlength="24" autocomplete="off" />
+            </div>
+            <textarea id="addPhotoStory" rows="3" maxlength="140"></textarea>
+            <div class="add-preview" id="addPreview"></div>
+            <button id="addPhotoSubmit" class="primary-btn small" type="button">挂上圣诞树</button>
+          </div>
+          <div class="panel-section actions">
+            <button id="btnResetProgress" class="ghost-btn" type="button">重置回忆进度</button>
+            <button id="btnReplayIntro" class="ghost-btn" type="button">重新打开这份礼物</button>
+            <button id="btnBlizzard" class="ghost-btn" type="button">摇一摇 · 下一场暴雪</button>
+          </div>
+          <p class="panel-note" id="panelNote"></p>
+        </div>
+      </section>
+    </div>
+
+    <!-- ───────── 最终隐藏结局 ───────── -->
+    <div id="finaleOverlay" class="overlay hidden" aria-live="polite">
+      <div class="finale-vignette"></div>
+      <div id="finaleLines" class="finale-lines"></div>
+      <div id="finaleStarHint" class="finale-star-hint"></div>
+      <div id="finaleFinal" class="finale-final">
+        <div class="finale-poem" id="finalePoem"></div>
+        <div class="finale-greeting" id="finaleGreeting">
+          <div class="finale-merry" id="finaleMerry"></div>
+          <div class="finale-closing" id="finaleClosing"></div>
+          <div class="finale-signoff" id="finaleSignoff"></div>
+        </div>
+        <div class="finale-actions">
+          <button id="btnReplayFinale" class="ghost-btn light" type="button">再看一次</button>
+          <button id="btnSavePoster" class="primary-btn" type="button">保存这份回忆</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 音效 / 状态提示 -->
+    <div id="themeToast" class="theme-toast"></div>
+
+    <!-- ───────── 非 WebGL 轻量展示模式 ───────── -->
+    <div id="fallback" class="fallback hidden"></div>
+  </div>
+
+  <noscript>
+    <div class="noscript">请开启 JavaScript 后重新打开这份圣诞礼物。</div>
+  </noscript>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
